@@ -65,10 +65,10 @@ scene.add(grid);
 // =========================================================
 // 03 · Dual Camera (Perspective + Isometric Orthographic)
 // =========================================================
-const DEFAULT_TARGET = new THREE.Vector3(0.25, 1.0, 0);
-const DEFAULT_PERSP_POS = new THREE.Vector3(3.4, 2.5, 3.8);
-const DEFAULT_ORTHO_POS = new THREE.Vector3(3.8, 3.0, 3.8);
-const ORTHO_FRUSTUM = 3.8;
+const DEFAULT_TARGET = new THREE.Vector3(0.15, 0.35, 0);
+const DEFAULT_PERSP_POS = new THREE.Vector3(1.85, 1.55, 2.1);
+const DEFAULT_ORTHO_POS = new THREE.Vector3(2.2, 1.9, 2.2);
+const ORTHO_FRUSTUM = 2.4;
 
 let aspect = window.innerWidth / window.innerHeight;
 
@@ -230,7 +230,7 @@ function loadAsset(url, labelText) {
   );
 }
 
-loadAsset('assets/week2-asset.glb', 'assets/week2-asset.glb');
+loadAsset('assets/kmutnb-campus.glb', 'assets/kmutnb-campus.glb');
 
 // =========================================================
 // 04 · <5px Drag-Guarded Raycast Picking & Part Inspector

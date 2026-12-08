@@ -67,7 +67,8 @@ scene.add(grid);
 // =========================================================
 const DEFAULT_TARGET = new THREE.Vector3(0.15, 0.35, 0);
 const DEFAULT_PERSP_POS = new THREE.Vector3(1.85, 1.55, 2.1);
-const DEFAULT_ORTHO_POS = new THREE.Vector3(2.2, 1.9, 2.2);
+// True isometric angle: 45° azimuth, 35.264° (atan(1/sqrt(2))) elevation
+const DEFAULT_ORTHO_POS = new THREE.Vector3(2.35, 2.55, 2.2);
 const ORTHO_FRUSTUM = 2.4;
 
 let aspect = window.innerWidth / window.innerHeight;
@@ -131,9 +132,33 @@ scene.add(twinRoot);
 
 let jointGroup = null;
 let telemetryAnchor = null;
+let statusSensorMesh = null;
 let pickableMeshes = [];
 let jointPlaying = true;
+let simTempC = 48;
 let jointSpeed = 1.0;
+
+function getThermalState(tempC) {
+  if (tempC >= 80) return { label: 'CRITICAL', hex: 0xef4444, css: '#ef4444' };
+  if (tempC >= 65) return { label: 'WARNING', hex: 0xf59e0b, css: '#f59e0b' };
+  return { label: 'NORMAL', hex: 0x22c55e, css: '#22c55e' };
+}
+
+function applyThermalVisuals(tempC) {
+  const st = getThermalState(tempC);
+  jointSpeed = 0.4 + ((tempC - 30) / 65) * 2.4;
+  document.getElementById('sim-status').textContent = `${st.label} · ${tempC}°C`;
+  document.getElementById('sim-status').style.color = st.css;
+  const tlDot = document.querySelector('.tl-dot');
+  if (tlDot) {
+    tlDot.style.background = st.css;
+    tlDot.style.boxShadow = `0 0 8px ${st.css}`;
+  }
+  if (statusSensorMesh && statusSensorMesh !== selectedMesh && statusSensorMesh.material?.emissive) {
+    statusSensorMesh.material.emissive.setHex(st.hex);
+    statusSensorMesh.material.emissiveIntensity = 0.55;
+  }
+}
 
 function clearCurrentAsset() {
   clearSelection();
@@ -142,6 +167,7 @@ function clearCurrentAsset() {
   }
   jointGroup = null;
   telemetryAnchor = null;
+  statusSensorMesh = null;
   pickableMeshes = [];
 }
 
@@ -215,6 +241,12 @@ function loadAsset(url, labelText) {
 
         document.getElementById('joint-name').textContent = targetPart.name || 'Mechanical_Part';
         document.getElementById('tl-title').textContent = (targetPart.name || 'JOINT').toUpperCase();
+        statusSensorMesh = model.getObjectByName('Scanner_Boom') || targetPart;
+        if (statusSensorMesh.isMesh && statusSensorMesh.material?.clone) {
+          statusSensorMesh.material = statusSensorMesh.material.clone();
+          statusSensorMesh.userData.baseMaterial = statusSensorMesh.material;
+        }
+        applyThermalVisuals(simTempC);
       } else {
         telemetryAnchor = new THREE.Object3D();
         telemetryAnchor.position.set(0, 1.8, 0);
@@ -334,6 +366,19 @@ document.getElementById('btn-reset-cam').addEventListener('click', () => {
   startCameraLerp(defPos, DEFAULT_TARGET);
 });
 
+function focusNamedPart(prefix) {
+  const match = pickableMeshes.find((m) => (m.name || '').startsWith(prefix));
+  if (!match) return;
+  selectPart(match);
+  const box = new THREE.Box3().setFromObject(match);
+  const center = box.getCenter(new THREE.Vector3());
+  const offset = activeCamera.position.clone().sub(controls.target).normalize().multiplyScalar(1.45);
+  startCameraLerp(center.clone().add(offset), center);
+}
+
+document.getElementById('btn-focus-86').addEventListener('click', () => focusNamedPart('Building_86'));
+document.getElementById('btn-focus-81').addEventListener('click', () => focusNamedPart('Building_81'));
+
 let showTelemetryPin = true;
 const telemetryLabel = document.getElementById('telemetry-label');
 document.getElementById('btn-toggle-label').addEventListener('click', function () {
@@ -349,7 +394,8 @@ document.getElementById('btn-play').addEventListener('click', function () {
 });
 
 document.getElementById('joint-speed').addEventListener('input', (e) => {
-  jointSpeed = parseFloat(e.target.value);
+  simTempC = parseInt(e.target.value, 10);
+  applyThermalVisuals(simTempC);
 });
 
 document.getElementById('btn-focus-part').addEventListener('click', () => {
@@ -405,8 +451,9 @@ function updateTelemetryOverlay(angleDeg) {
   telemetryLabel.style.left = `${x.toFixed(1)}px`;
   telemetryLabel.style.top = `${y.toFixed(1)}px`;
 
-  const stateText = jointPlaying ? 'ARTICULATING' : 'PAUSED';
-  document.getElementById('tl-metrics').textContent = `${angleDeg}° · ${stateText}`;
+  const st = getThermalState(simTempC);
+  const rpm = jointPlaying ? Math.round(jointSpeed * 42) : 0;
+  document.getElementById('tl-metrics').textContent = `${angleDeg}° · ${simTempC}°C · ${rpm} RPM · ${st.label}`;
 }
 
 function animate() {

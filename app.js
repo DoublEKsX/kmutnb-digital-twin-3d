@@ -65,10 +65,10 @@ scene.add(grid);
 // =========================================================
 // 03 · Dual Camera (Perspective + Isometric Orthographic)
 // =========================================================
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.9, 0);
-const DEFAULT_PERSP_POS = new THREE.Vector3(2.8, 2.2, 3.0);
-const DEFAULT_ORTHO_POS = new THREE.Vector3(3.2, 2.6, 3.2);
-const ORTHO_FRUSTUM = 3.2;
+const DEFAULT_TARGET = new THREE.Vector3(0.25, 1.0, 0);
+const DEFAULT_PERSP_POS = new THREE.Vector3(3.4, 2.5, 3.8);
+const DEFAULT_ORTHO_POS = new THREE.Vector3(3.8, 3.0, 3.8);
+const ORTHO_FRUSTUM = 3.8;
 
 let aspect = window.innerWidth / window.innerHeight;
 
@@ -200,8 +200,8 @@ function loadAsset(url, labelText) {
       const targetPart = findArticulatedPart(model);
       if (targetPart && targetPart.parent) {
         const partBox = new THREE.Box3().setFromObject(targetPart);
-        const pivot = partBox.getCenter(new THREE.Vector3());
-        // Keep pivot X/Z on the joint center for clean rotation
+        const pivot = new THREE.Vector3();
+        targetPart.getWorldPosition(pivot);
         jointGroup = new THREE.Group();
         jointGroup.name = `${targetPart.name || 'SubPart'}_Joint`;
         jointGroup.position.copy(pivot);
@@ -210,7 +210,7 @@ function loadAsset(url, labelText) {
 
         // Anchor for 3D-projected HTML telemetry badge
         telemetryAnchor = new THREE.Object3D();
-        telemetryAnchor.position.set(0, partBox.getSize(new THREE.Vector3()).y * 0.6 + 0.15, 0);
+        telemetryAnchor.position.set(0, partBox.getSize(new THREE.Vector3()).y * 0.65 + 0.12, 0);
         jointGroup.add(telemetryAnchor);
 
         document.getElementById('joint-name').textContent = targetPart.name || 'Mechanical_Part';

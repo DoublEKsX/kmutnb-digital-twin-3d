@@ -394,14 +394,25 @@ foreach ($sx in @(-1, 1)) { foreach ($sz in @(-1, 1)) {
 [void](Add-Box $b86 'B86_PenthouseTop' 2 11.4 0.5 16.4 $x86 ($top86 + 4.6) ($z86 - 1.0))
 Add-HVAC $b86 'B86' $x86 ($top86 + 1.4) ($z86 + 8.6)
 
-# Articulated rooftop scanner (pivot at node origin, rotates around Y)
-$tj = Add-Group $root 'Turret_Joint' @{ title = 'Rooftop Scanner (Turret_Joint)'; floors = 'Articulated THREE.Group pivot'; dept = 'Telemetry sensor on Building 86 roof' } @($x86, ($top86 + 5.1), ($z86 - 1.0))
-[void](Add-Box $tj 'Turret_Base' 2 2.6 1.4 2.6 0 0 0)
-[void](Add-Box $tj 'Turret_Ring' 11 3.2 0.3 3.2 0 1.4 0)
-[void](Add-Box $tj 'Turret_Mast' 11 0.6 2.2 0.6 0 1.7 0)
-[void](Add-Box $tj 'Scanner_Boom' 6 7.0 0.6 0.9 2.9 3.6 0)
-[void](Add-Box $tj 'Scanner_Dish' 0 0.35 2.4 2.4 6.4 3.0 0)
-[void](Add-Box $tj 'Scanner_Counterweight' 11 1.4 1.0 1.2 -1.0 3.4 0)
+# Articulated rooftop wind turbine on Building 86 (Turbine_Rotor rotates around Z shaft)
+$wt = Add-Group $root 'Wind_Turbine' @{ title = 'Rooftop Wind Turbine (Bldg 86)'; floors = 'Articulated Z-Axis Rotor'; dept = 'KMUTNB Renewable Energy & Wind Telemetry' } @($x86, ($top86 + 5.1), ($z86 - 1.0))
+[void](Add-Box $wt 'Wind_Pad' 4 3.6 0.6 3.6 0 0 0)
+[void](Add-Box $wt 'Wind_MastLow' 0 1.3 5.5 1.3 0 0.6 0)
+[void](Add-Box $wt 'Wind_MastTop' 0 0.95 5.0 0.95 0 6.1 0)
+[void](Add-Box $wt 'Wind_Nacelle' 0 2.1 2.1 4.8 0 10.6 -0.7)
+[void](Add-Box $wt 'Wind_NacelleStripe' 2 2.2 0.55 4.3 0 11.4 -0.7)
+[void](Add-Box $wt 'Wind_Beacon' 6 0.9 0.7 0.9 0 12.7 -1.8)
+
+$tr = Add-Group $wt 'Turbine_Rotor' @{ axis = 'z'; title = 'Wind Turbine Rotor'; floors = '3-Blade Z-Axis Pivot'; dept = 'Aerodynamic Rotor Assembly' } @(0.0, 11.65, 1.95)
+[void](Add-Box $tr 'Rotor_Collar' 11 1.7 1.7 0.6 0 -0.85 -0.1)
+[void](Add-Box $tr 'Rotor_Nose' 2 1.3 1.3 1.2 0 -0.65 0.5)
+foreach ($deg in @(0, 120, 240)) {
+  $rad = $deg * [Math]::PI / 180.0
+  $arm = Add-Group $tr ('Blade_Arm_' + $deg) $null $null
+  $nodes[$arm].rotation = @(0.0, 0.0, [Math]::Sin($rad / 2.0), [Math]::Cos($rad / 2.0))
+  [void](Add-Box $arm ('Blade_Body_' + $deg) 0 0.9 7.8 0.24 0 0.7 0.05)
+  [void](Add-Box $arm ('Blade_Tip_' + $deg) 2 0.68 1.2 0.22 0 8.5 0.05)
+}
 
 # =====================================================================
 # BUILDING 88 - 5-storey Logistics (louvers)

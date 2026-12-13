@@ -76,8 +76,8 @@ scene.add(grid);
 // =========================================================
 // 03 · Dual Camera (Perspective + true Isometric Orthographic)
 // =========================================================
-const DEFAULT_TARGET = new THREE.Vector3(0, 0.26, -0.05);
-const DEFAULT_PERSP_POS = new THREE.Vector3(1.85, 1.45, 2.2);
+const DEFAULT_TARGET = new THREE.Vector3(0, 0.32, -0.05);
+const DEFAULT_PERSP_POS = new THREE.Vector3(1.95, 1.55, 2.35);
 // (1,1,1) direction = 45° azimuth, 35.264° (atan(1/sqrt(2))) elevation
 const ISO_DIR = new THREE.Vector3(1, 1, 1).normalize();
 const DEFAULT_ORTHO_POS = DEFAULT_TARGET.clone().add(ISO_DIR.clone().multiplyScalar(4));
@@ -148,7 +148,7 @@ function focusOnGroup(group) {
     startCameraLerp(center.clone().add(dir.multiplyScalar(4)), center, zoom);
   } else {
     const halfFov = THREE.MathUtils.degToRad(perspectiveCamera.fov * 0.5);
-    const dist = Math.max((radius / Math.sin(halfFov)) * 1.15, controls.minDistance);
+    const dist = Math.max((radius / Math.sin(halfFov)) * 1.75, controls.minDistance);
     startCameraLerp(center.clone().add(dir.multiplyScalar(dist)), center);
   }
 }
@@ -162,6 +162,7 @@ twinRoot.userData.isPartContainer = true;
 scene.add(twinRoot);
 
 let jointGroup = null;
+let jointAxis = 'y';
 let telemetryAnchor = null;
 let statusSensorMesh = null;
 let pickableMeshes = [];
@@ -217,6 +218,7 @@ function clearCurrentAsset() {
   clearSelection();
   while (twinRoot.children.length > 0) twinRoot.remove(twinRoot.children[0]);
   jointGroup = null;
+  jointAxis = 'y';
   telemetryAnchor = null;
   statusSensorMesh = null;
   pickableMeshes = [];
@@ -227,7 +229,7 @@ function clearCurrentAsset() {
 }
 
 function findArticulatedPart(root) {
-  const preferredNames = ['Turret_Joint', 'Rotor_Arm', 'Rotor', 'Arm', 'Head'];
+  const preferredNames = ['Turbine_Rotor', 'Wind_Rotor', 'Turret_Joint', 'Rotor_Arm', 'Rotor', 'Arm', 'Head'];
   for (const name of preferredNames) {
     const found = root.getObjectByName(name);
     if (found) return found;
@@ -284,6 +286,7 @@ function loadAsset(url, labelText) {
         const partBox = new THREE.Box3().setFromObject(targetPart);
         const pivot = new THREE.Vector3();
         targetPart.getWorldPosition(pivot); // pivot on node origin (rotation axis)
+        jointAxis = targetPart.userData?.axis || (targetPart.name?.includes('Rotor') ? 'z' : 'y');
         jointGroup = new THREE.Group();
         jointGroup.name = `${targetPart.name || 'SubPart'}_Joint`;
         jointGroup.userData.isPartContainer = true;
@@ -291,14 +294,15 @@ function loadAsset(url, labelText) {
         twinRoot.add(jointGroup);
         jointGroup.attach(targetPart); // keeps world transform
 
+        // Keep telemetry anchor steady above the wind turbine rather than orbiting with the blades
         telemetryAnchor = new THREE.Object3D();
-        telemetryAnchor.position.set(0, partBox.getSize(new THREE.Vector3()).y * 0.65 + 0.12, 0);
-        jointGroup.add(telemetryAnchor);
+        telemetryAnchor.position.set(pivot.x, partBox.max.y + 0.05, pivot.z);
+        twinRoot.add(telemetryAnchor);
 
-        $('joint-name').textContent = targetPart.name || 'Mechanical_Part';
+        $('joint-name').textContent = `${targetPart.name || 'SubPart'} (${jointAxis.toUpperCase()})`;
         $('tl-title').textContent = (targetPart.name || 'JOINT').toUpperCase();
 
-        statusSensorMesh = model.getObjectByName('Scanner_Boom') || (targetPart.isMesh ? targetPart : null);
+        statusSensorMesh = model.getObjectByName('Wind_Beacon') || model.getObjectByName('Scanner_Boom') || (targetPart.isMesh ? targetPart : null);
         if (statusSensorMesh?.isMesh && statusSensorMesh.material?.clone) {
           statusSensorMesh.material = statusSensorMesh.material.clone();
           statusSensorMesh.userData.baseMaterial = statusSensorMesh.material;
@@ -656,8 +660,12 @@ function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.1);
 
-  if (jointGroup && jointPlaying) jointGroup.rotation.y += dt * 0.85 * jointSpeed;
-  const angleDeg = jointGroup ? (((jointGroup.rotation.y * 180) / Math.PI) % 360).toFixed(1) : '0.0';
+  if (jointGroup && jointPlaying) {
+    const dir = jointAxis === 'z' ? -1.4 : 0.85;
+    jointGroup.rotation[jointAxis] += dt * dir * jointSpeed;
+  }
+  const rawAngle = jointGroup ? (jointGroup.rotation[jointAxis] * 180) / Math.PI : 0;
+  const angleDeg = (((rawAngle % 360) + 360) % 360).toFixed(1);
   $('joint-angle').textContent = `${angleDeg}°`;
 
   if (focusGoal) {

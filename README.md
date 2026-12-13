@@ -4,7 +4,7 @@ A Three.js (`r170`) Web 3D Digital Twin of the **KMUTNB Faculty of Engineering C
 
 ## Features Implemented
 - **01 · Renderer & Lighting Setup:** `WebGLRenderer` with `ACESFilmicToneMapping`, `THREE.SRGBColorSpace`, `PCFSoftShadowMap`, `PMREMGenerator` + `RoomEnvironment` IBL, soft-shadow key light, and responsive window resize for both cameras.
-- **02 · Load, Calibrate & Articulate `.glb`:** Loads `assets/kmutnb-campus.glb` (or any user-dropped `.glb`) via `GLTFLoader`, normalizes scale to `2.00 m` and centers/grounds it via `Box3`, and articulates the `Turret_Joint` rooftop sensor on Building 86 inside a `THREE.Group` pivot joint.
+- **02 · Load, Calibrate & Articulate `.glb`:** Loads `assets/kmutnb-campus.glb` (or any user-dropped `.glb`) via `GLTFLoader`, normalizes scale to `2.00 m` and centers/grounds it via `Box3`, and articulates the 3-blade rooftop wind turbine (`Turbine_Rotor`) on Building 86 around its Z-axis shaft inside a `THREE.Group` pivot joint.
 - **03 Dual Camera & Telemetry Overlay:** Toggles between `PerspectiveCamera` and `OrthographicCamera` (isometric view), projects a live HTML telemetry badge onto the moving joint, and supports smooth `lerp` camera focus transitions.
 - **04 Raycasting:** `<5px` pointer drag guard (`pointerdown` → `pointerup`) prevents orbit/pan drags from triggering part selection, while clean clicks highlight the part and display triangle count, dimensions, and material metadata.
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Interactive Web 3D Digital Twin</title>
+  <title>KMUTNB Campus — Web 3D Digital Twin</title>
   <link rel="stylesheet" href="styles.css" />
   <script type="importmap">
     {
@@ -17,6 +17,9 @@
 <body>
   <div id="viewport"></div>
 
+  <!-- 3D-projected building number tags -->
+  <div id="tags-layer"></div>
+
   <!-- 3D-Projected HTML Telemetry Label -->
   <div id="telemetry-label" class="telemetry-label hidden">
     <div class="tl-dot"></div>
@@ -26,27 +29,35 @@
     </div>
   </div>
 
+  <!-- Hover tooltip -->
+  <div id="hover-tip" class="hover-tip hidden"></div>
+
+  <!-- Loading overlay -->
+  <div id="loader" class="loader">
+    <div class="spinner"></div>
+    <div>Loading digital twin…</div>
+  </div>
+
   <!-- Top HUD -->
   <header class="hud-top">
     <div class="brand">
-      <div class="badge">3D TWIN</div>
+      <div class="badge">KMUTNB</div>
       <div>
-        <h1>KMUTNB Campus — Web 3D Digital Twin</h1>
+        <h1>Faculty of Engineering — 3D Digital Twin</h1>
         <p id="asset-subtitle">Loading assets/kmutnb-campus.glb…</p>
       </div>
     </div>
 
     <div class="toolbar">
-      <div class="btn-group" title="Dual Camera Mode">
+      <div class="btn-group" title="Camera Mode">
         <button class="btn active" id="btn-cam-persp">Perspective</button>
-        <button class="btn" id="btn-cam-ortho">Isometric Ortho</button>
+        <button class="btn" id="btn-cam-ortho">Isometric</button>
       </div>
 
-      <div class="btn-group" title="Lerp Camera Focus">
-        <button class="btn" id="btn-reset-cam">Overview</button>
-        <button class="btn" id="btn-focus-86">Bldg 86</button>
-        <button class="btn" id="btn-focus-81">Bldg 81</button>
-        <button class="btn active" id="btn-toggle-label">Telemetry Pin</button>
+      <div class="btn-group">
+        <button class="btn" id="btn-reset-cam" title="Lerp camera back to overview (R)">Overview</button>
+        <button class="btn active" id="btn-toggle-tags" title="Building number tags (T)">Tags</button>
+        <button class="btn active" id="btn-toggle-label" title="Rooftop telemetry label">Telemetry</button>
         <label class="btn upload-btn" title="Load your own Week 2 .glb file">
           Load .glb
           <input type="file" id="glb-upload" accept=".glb,.gltf" hidden />
@@ -69,7 +80,7 @@
       <div class="joint-controls">
         <button class="btn small active" id="btn-play">Pause</button>
         <label class="speed-wrap">
-          <span>Load (°C)</span>
+          <span>Load °C</span>
           <input type="range" id="joint-speed" min="30" max="95" step="1" value="48" />
         </label>
       </div>
@@ -78,14 +89,20 @@
     <section class="card">
       <h2>02 · Part Inspector <span class="hint-tag">&lt;5px Click</span></h2>
       <div id="part-empty" class="empty-note">
-        Click any sub-part on the 3D model to inspect its geometry, bounds, and material, or lerp focus to it.
+        Hover to preview, click a building (or a tag / button below) to select it and fly the camera to it.
       </div>
       <div id="part-details" class="hidden">
-        <div class="part-name" id="part-name">—</div>
+        <div class="part-name">
+          <span class="part-badge" id="part-badge">86</span>
+          <span id="part-name">—</span>
+        </div>
+        <div class="part-dept" id="part-dept">—</div>
         <div class="kv-grid">
-          <span>Triangles</span><strong id="part-tris">—</strong>
-          <span>Dimensions</span><strong id="part-dims">—</strong>
+          <span>Floors</span><strong id="part-floors">—</strong>
+          <span>Real Size (W×D×H)</span><strong id="part-dims">—</strong>
+          <span>Clicked Sub-part</span><strong id="part-sub">—</strong>
           <span>Material</span><strong id="part-mat">—</strong>
+          <span>Meshes · Triangles</span><strong id="part-tris">—</strong>
         </div>
         <div class="part-actions">
           <button class="btn small primary" id="btn-focus-part">Lerp Focus</button>
@@ -95,12 +112,19 @@
     </section>
   </aside>
 
+  <!-- Building quick-select dock -->
+  <nav id="dock" class="dock hidden" aria-label="Buildings">
+    <span class="dock-label">Buildings</span>
+    <div id="dock-buttons"></div>
+  </nav>
+
   <div class="footer-hint">
     <span><strong>Drag</strong> Orbit</span>
     <span><strong>Right-Drag</strong> Pan</span>
     <span><strong>Scroll</strong> Zoom</span>
-    <span><strong>Click (&lt;5px)</strong> Inspect Part</span>
-    <span><strong>Drop .glb</strong> Replace Asset</span>
+    <span><strong>Click</strong> Select</span>
+    <span><strong>R</strong> Overview</span>
+    <span><strong>Esc</strong> Clear</span>
   </div>
 
   <script type="module" src="app.js"></script>

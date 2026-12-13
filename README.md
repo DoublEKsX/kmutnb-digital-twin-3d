@@ -26,9 +26,9 @@ Then open `http://localhost:8766/`. You can also drag-and-drop your own Week 2 `
    - *Bug:* Resize handlers often only update `perspectiveCamera.aspect`, causing the `OrthographicCamera` view to stretch or squash when the window resizes.
    - *Fix:* Recalculated `left`, `right`, `top`, `bottom` from `ORTHO_FRUSTUM * aspect / 2` and called `orthoCamera.updateProjectionMatrix()` on every resize.
 
-3. **Broken Sub-Part Transform When Reparenting Into a `THREE.Group` Joint**
-   - *Bug:* Using `jointGroup.add(part)` resets the child's local coordinates relative to the new group origin, snapping the articulated part away from its assembled position.
-   - *Fix:* Positioned `jointGroup` at the part's world-space `Box3` center and used `jointGroup.attach(targetPart)` to preserve its exact world transform.
+3. **Broken Sub-Part Transform & Off-Axis Pivot in `THREE.Group` Joint**
+   - *Bug:* Using `jointGroup.add(part)` breaks world transforms, and pivoting around `Box3.getCenter()` swings asymmetric sub-parts (like a cantilevered boom or 3-blade hub) off-axis.
+   - *Fix:* Positioned `jointGroup` at `targetPart.getWorldPosition(pivot)` (the shaft/node origin) and used `jointGroup.attach(targetPart)` to keep the exact assembled world transform.
 
 4. **Shared Material Mutation & Orbit-Drag False Picks**
    - *Bug:* Raycasting on `click` fired at the end of camera orbit drags, and setting `mesh.material.emissive` directly highlighted every other mesh sharing that material.
@@ -37,3 +37,7 @@ Then open `http://localhost:8766/`. You can also drag-and-drop your own Week 2 `
 5. **`PMREMGenerator` / `RoomEnvironment` Memory Leak**
    - *Bug:* Creating `RoomEnvironment` and `PMREMGenerator` without disposing intermediate resources leaves GPU render targets allocated.
    - *Fix:* Called `roomEnv.dispose()` and `pmremGenerator.dispose()` immediately after assigning `scene.environment`.
+
+6. **3D Telemetry Label Orbiting With Rotating Blades**
+   - *Bug:* Attaching the 3D-projected HTML anchor directly inside the spinning `jointGroup` caused the label to orbit in circles as the blades rotated.
+   - *Fix:* Anchored `telemetryAnchor` to `twinRoot` at `(pivot.x, partBox.max.y + 0.05, pivot.z)` so the status badge stays steady above the turbine.
